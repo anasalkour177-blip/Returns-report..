@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقرير المنتجات التالفة - نسخة متعددة المستخدمين</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* نفس التصميم السابق */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        /* باقي الأنماط كما هي */
+        /* ... */
+    </style>
+    <!-- إضافة Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1><i class="fas fa-exclamation-triangle"></i> تقرير المنتجات التالفة - نسخة متعددة المستخدمين</h1>
+                <p class="subtitle" id="login-status">جاري التحميل...</p>
+            </div>
+            <div class="header-buttons" id="auth-buttons">
+                <!-- ستظهر أزرار تسجيل الدخول هنا -->
+            </div>
+        </header>
+        
+        <!-- نموذج تسجيل الدخول -->
+        <div class="form-container active" id="login-form">
+            <div class="form-title">
+                <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+            </div>
+            <div id="login-options">
+                <button class="btn btn-primary" id="google-login">
+                    <i class="fab fa-google"></i> تسجيل الدخول بحساب Google
+                </button>
+                <button class="btn btn-success" id="email-login-btn">
+                    <i class="fas fa-envelope"></i> تسجيل الدخول بالبريد الإلكتروني
+                </button>
+                <div class="form-group" id="email-form" style="display: none; margin-top: 20px;">
+                    <input type="email" id="login-email" placeholder="البريد الإلكتروني">
+                    <input type="password" id="login-password" placeholder="كلمة المرور" style="margin-top: 10px;">
+                    <button class="btn btn-success" id="submit-email-login" style="margin-top: 10px;">دخول</button>
+                    <button class="btn" id="register-email-btn" style="margin-top: 10px;">إنشاء حساب جديد</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- المحتوى الرئيسي (يظهر بعد تسجيل الدخول) -->
+        <div id="main-content" style="display: none;">
+            <!-- نفس محتوى التطبيق السابق -->
+            <!-- ... -->
+        </div>
+    </div>
+
+    <script>
+        // تهيئة Firebase
+        const firebaseConfig = {
+            // ⚠️ ضع بياناتك الخاصة هنا ⚠️
+            apiKey: "AIzaSyC_your_api_key_here",
+            authDomain: "your-project.firebaseapp.com",
+            projectId: "your-project-id",
+            storageBucket: "your-project.appspot.com",
+            messagingSenderId: "your-sender-id",
+            appId: "your-app-id"
+        };
+
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // حالة المستخدم
+        let currentUser = null;
+        let damagedProducts = [];
+
+        // دالة تسجيل الدخول بـ Google
+        async function signInWithGoogle() {
+            try {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                await auth.signInWithPopup(provider);
+            } catch (error) {
+                console.error("خطأ في تسجيل الدخول:", error);
+                alert("حدث خطأ في تسجيل الدخول: " + error.message);
+            }
+        }
+
+        // دالة تسجيل الدخول بالبريد الإلكتروني
+        async function signInWithEmail(email, password) {
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (error) {
+                console.error("خطأ في تسجيل الدخول:", error);
+                alert("حدث خطأ في تسجيل الدخول: " + error.message);
+            }
+        }
+
+        // دالة إنشاء حساب جديد
+        async function createAccount(email, password) {
+            try {
+                await auth.createUserWithEmailAndPassword(email, password);
+                alert("تم إنشاء الحساب بنجاح!");
+            } catch (error) {
+                console.error("خطأ في إنشاء الحساب:", error);
+                alert("حدث خطأ في إنشاء الحساب: " + error.message);
+            }
+        }
+
+        // تحديث واجهة المستخدم بناءً على حالة تسجيل الدخول
+        function updateUI(user) {
+            const loginForm = document.getElementById('login-form');
+            const mainContent = document.getElementById('main-content');
+            const authButtons = document.getElementById('auth-buttons');
+            const loginStatus = document.getElementById('login-status');
+            
+            if (user) {
+                // المستخدم مسجل الدخول
+                currentUser = user;
+                loginForm.style.display = 'none';
+                mainContent.style.display = 'block';
+                loginStatus.textContent = `مرحباً ${user.displayName || user.email}`;
+                
+                authButtons.innerHTML = `
+                    <button class="btn btn-danger" id="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+                    </button>
+                `;
+                
+                document.getElementById('logout-btn').addEventListener('click', () => {
+                    auth.signOut();
+                });
+                
+                // تحميل البيانات
+                loadData();
+            } else {
+                // المستخدم غير مسجل الدخول
+                currentUser = null;
+                loginForm.style.display = 'block';
+                mainContent.style.display = 'none';
+                loginStatus.textContent = "يرجى تسجيل الدخول";
+                
+                authButtons.innerHTML = `
+                    <button class="btn btn-primary" id="login-btn">
+                        <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+                    </button>
+                `;
+            }
+        }
+
+        // تحميل البيانات من Firebase
+        async function loadData() {
+            try {
+                const snapshot = await db.collection('damagedProducts')
+                    .orderBy('date', 'desc')
+                    .get();
+                
+                damagedProducts = [];
+                snapshot.forEach(doc => {
+                    damagedProducts.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+                
+                // عرض البيانات
+                renderData();
+                updateStats();
+            } catch (error) {
+                console.error("خطأ في تحميل البيانات:", error);
+                alert("حدث خطأ في تحميل البيانات");
+            }
+        }
+
+        // حفظ البيانات في Firebase
+        async function saveData() {
+            try {
+                const batch = db.batch();
+                
+                // حذف جميع البيانات القديمة
+                const snapshot = await db.collection('damagedProducts').get();
+                snapshot.forEach(doc => {
+                    batch.delete(doc.ref);
+                });
+                
+                // إضافة البيانات الجديدة
+                damagedProducts.forEach(product => {
+                    const docRef = db.collection('damagedProducts').doc();
+                    batch.set(docRef, {
+                        day: product.day,
+                        date: product.date,
+                        store: product.store,
+                        order: product.order,
+                        error: product.error,
+                        details: product.details,
+                        action: product.action,
+                        addedBy: currentUser.email,
+                        addedAt: new Date().toISOString()
+                    });
+                });
+                
+                await batch.commit();
+                alert("تم حفظ البيانات في السحابة بنجاح!");
+            } catch (error) {
+                console.error("خطأ في حفظ البيانات:", error);
+                alert("حدث خطأ في حفظ البيانات: " + error.message);
+            }
+        }
+
+        // الاستماع لتغير حالة المصادقة
+        auth.onAuthStateChanged((user) => {
+            updateUI(user);
+        });
+
+        // إعداد مستمعي الأحداث
+        document.addEventListener('DOMContentLoaded', () => {
+            // مستمعي الأحداث لتسجيل الدخول
+            document.getElementById('google-login').addEventListener('click', signInWithGoogle);
+            
+            document.getElementById('email-login-btn').addEventListener('click', () => {
+                document.getElementById('email-form').style.display = 'block';
+            });
+            
+            document.getElementById('submit-email-login').addEventListener('click', () => {
+                const email = document.getElementById('login-email').value;
+                const password = document.getElementById('login-password').value;
+                signInWithEmail(email, password);
+            });
+            
+            document.getElementById('register-email-btn').addEventListener('click', () => {
+                const email = document.getElementById('login-email').value;
+                const password = document.getElementById('login-password').value;
+                createAccount(email, password);
+            });
+        });
+
+        // باقي الدوال (renderData, updateStats, etc.) نفس الكود السابق
+        // ... 
+    </script>
+</body>
+</html>

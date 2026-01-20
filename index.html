@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقرير المنتجات التالفة - نظام متكامل</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .logo {
+            font-size: 50px;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+        
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            background: #5a67d8;
+        }
+        
+        .google-btn {
+            background: #db4437;
+        }
+        
+        .google-btn:hover {
+            background: #c33d2e;
+        }
+        
+        .links {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .links a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="logo">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        
+        <h1>نظام إدارة المنتجات التالفة</h1>
+        <p class="subtitle">سجل الدخول للوصول إلى النظام</p>
+        
+        <div class="error" id="error-message"></div>
+        
+        <div class="input-group">
+            <input type="email" id="email" placeholder="البريد الإلكتروني" required>
+        </div>
+        
+        <div class="input-group">
+            <input type="password" id="password" placeholder="كلمة المرور" required>
+        </div>
+        
+        <button onclick="login()">
+            <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+        </button>
+        
+        <button class="google-btn" onclick="loginWithGoogle()">
+            <i class="fab fa-google"></i> الدخول بحساب Google
+        </button>
+        
+        <div class="links">
+            <a href="#" onclick="showRegister()">إنشاء حساب جديد</a>
+            <a href="#" onclick="resetPassword()">نسيت كلمة المرور؟</a>
+        </div>
+        
+        <div style="margin-top: 30px; color: #666; font-size: 14px;">
+            <p>بيانات اختبار:</p>
+            <p>المشرف: admin@test.com / 123456</p>
+            <p>المستخدم: user@test.com / 123456</p>
+        </div>
+    </div>
+
+    <script>
+        // بيانات الاختبار
+        const testUsers = {
+            'admin@test.com': { password: '123456', role: 'admin', name: 'المشرف' },
+            'user@test.com': { password: '123456', role: 'user', name: 'المستخدم' }
+        };
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!email || !password) {
+                showError('يرجى إدخال البريد الإلكتروني وكلمة المرور');
+                return;
+            }
+            
+            if (testUsers[email] && testUsers[email].password === password) {
+                // تسجيل الدخول ناجح
+                localStorage.setItem('user', JSON.stringify({
+                    email: email,
+                    name: testUsers[email].name,
+                    role: testUsers[email].role
+                }));
+                
+                // تحويل إلى التطبيق الرئيسي
+                window.location.href = 'app.html';
+            } else {
+                showError('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+            }
+        }
+
+        function loginWithGoogle() {
+            // محاكاة تسجيل الدخول بـ Google
+            const user = {
+                email: 'google.user@test.com',
+                name: 'مستخدم Google',
+                role: 'user'
+            };
+            
+            localStorage.setItem('user', JSON.stringify(user));
+            window.location.href = 'app.html';
+        }
+
+        function showRegister() {
+            alert('لإنشاء حساب جديد، استخدم:\nالبريد: admin@test.com\nكلمة المرور: 123456');
+        }
+
+        function resetPassword() {
+            alert('لإعادة تعيين كلمة المرور، استخدم:\nالبريد: admin@test.com\nكلمة المرور: 123456');
+        }
+    </script>
+</body>
+</html>
